@@ -171,7 +171,7 @@
     overflow: hidden;
   }
 
-  /* Hero backdrop — featured banner with subtle Ken Burns */
+  /* Hero backdrop — 듀얼 로우 배너 마퀴 (은은한 배경 애니메이션) */
   .hero-backdrop {
     position: absolute;
     inset: 0;
@@ -179,26 +179,49 @@
     overflow: hidden;
     pointer-events: none;
   }
-  .hero-backdrop-img {
-    position: absolute;
-    inset: -10%;
-    width: 120%;
-    height: 120%;
-    object-fit: cover;
-    object-position: center 30%;
-    filter: saturate(1.05) brightness(0.55);
-    animation: kenburns 24s ease-in-out infinite alternate;
-  }
   .hero-backdrop::after {
     content: '';
     position: absolute; inset: 0;
     background:
-      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(7,7,11,0.45) 0%, rgba(7,7,11,0.85) 55%, rgba(7,7,11,0.99) 100%),
-      linear-gradient(180deg, rgba(7,7,11,0.5) 0%, var(--ink-base) 100%);
+      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(7,7,11,0.5) 0%, rgba(7,7,11,0.85) 55%, rgba(7,7,11,0.97) 100%),
+      linear-gradient(180deg, rgba(7,7,11,0.4) 0%, var(--ink-base) 100%);
+    z-index: 2;
   }
-  @keyframes kenburns {
-    from { transform: scale(1) translate(0, 0); }
-    to   { transform: scale(1.08) translate(-1.5%, -1%); }
+  .hero-backdrop-row {
+    display: flex;
+    gap: 16px;
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    transform: translate(-50%, -50%) rotate(-6deg);
+    width: 160%;
+    animation: floatRow 70s linear infinite;
+    z-index: 1;
+  }
+  .hero-backdrop-row.r2 {
+    top: 76%;
+    animation-duration: 90s;
+    animation-direction: reverse;
+  }
+  @keyframes floatRow {
+    from { transform: translate(-50%, -50%) rotate(-6deg) translateX(0); }
+    to   { transform: translate(-50%, -50%) rotate(-6deg) translateX(-50%); }
+  }
+  .hero-backdrop-row img {
+    height: 240px;
+    width: auto;
+    border-radius: 14px;
+    opacity: 0.45;
+    filter: saturate(0.9) brightness(0.65);
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.7);
+    flex-shrink: 0;
+  }
+  @media (max-width: 720px) {
+    .hero-backdrop-row img { height: 180px; }
+    .hero-backdrop-row.r2 { top: 80%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-backdrop-row { animation: none; }
   }
 
   .hero-inner {
@@ -993,9 +1016,26 @@
 
 <!-- HERO -->
 <header class="hero" id="top">
-  <!-- Hero backdrop — 한국캐리 인기 게임 배너 (Ken Burns 효과) -->
+  <!-- Hero backdrop — 6장 배너 듀얼 로우 마퀴 (은은한 배경 애니메이션) -->
   <div class="hero-backdrop" aria-hidden="true">
-    <img class="hero-backdrop-img" src="./images/banner-korean-carry.webp" alt="" />
+    <div class="hero-backdrop-row">
+      <img src="./images/banner-fantasy-explore.webp" alt="" loading="lazy" />
+      <img src="./images/banner-demon-king.webp" alt="" loading="lazy" />
+      <img src="./images/banner-coop-battle.webp" alt="" loading="lazy" />
+      <!-- marquee loop continuation -->
+      <img src="./images/banner-fantasy-explore.webp" alt="" loading="lazy" />
+      <img src="./images/banner-demon-king.webp" alt="" loading="lazy" />
+      <img src="./images/banner-coop-battle.webp" alt="" loading="lazy" />
+    </div>
+    <div class="hero-backdrop-row r2">
+      <img src="./images/banner-korean-carry.webp" alt="" loading="lazy" />
+      <img src="./images/banner-infinite-gear.webp" alt="" loading="lazy" />
+      <img src="./images/banner-baekgwi.webp" alt="" loading="lazy" />
+      <!-- marquee loop continuation -->
+      <img src="./images/banner-korean-carry.webp" alt="" loading="lazy" />
+      <img src="./images/banner-infinite-gear.webp" alt="" loading="lazy" />
+      <img src="./images/banner-baekgwi.webp" alt="" loading="lazy" />
+    </div>
   </div>
 
   <div class="hero-inner">
