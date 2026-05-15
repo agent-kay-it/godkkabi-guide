@@ -53,7 +53,7 @@
     --rhythm: clamp(56px, 9vw, 96px);
   }
 
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden; }
   html, body { background: var(--ink-base); }
 
   body {
@@ -63,10 +63,34 @@
     line-height: 1.65;
     min-height: 100vh;
     overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
     font-feature-settings: "kern", "ss01", "ss02";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
+
+  /* 글로벌 안전망 — 모바일 오버플로우 방지 */
+  img, video, iframe, svg {
+    max-width: 100%;
+    height: auto;
+  }
+  /* 단, 명시적 height/aspect-ratio가 설정된 이미지는 그대로 (배경 마퀴 등) */
+  /* .inline-shot img는 자연 비율 유지를 위해 height auto 보존 */
+  .class-banner img,
+  .featured-jinryeong-img img,
+  .hero-app-icon img {
+    height: 100%;
+  }
+  /* code 태그 내 긴 영문 자동 줄바꿈 */
+  code {
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
+  /* 테이블 내 긴 텍스트 자동 줄바꿈 (table-wrap이 가로 스크롤 처리하므로 보조 안전망) */
+  td, th { overflow-wrap: anywhere; }
 
   body::before {
     content: '';
@@ -179,13 +203,22 @@
     overflow: hidden;
     pointer-events: none;
   }
+  /* 오버레이 — 적정 균형 (배너 보이되 텍스트 가독성 확보) */
   .hero-backdrop::after {
     content: '';
     position: absolute; inset: 0;
     background:
-      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(7,7,11,0.5) 0%, rgba(7,7,11,0.85) 55%, rgba(7,7,11,0.97) 100%),
-      linear-gradient(180deg, rgba(7,7,11,0.4) 0%, var(--ink-base) 100%);
+      radial-gradient(ellipse 75% 55% at 50% 45%, rgba(7,7,11,0.3) 0%, rgba(7,7,11,0.7) 55%, rgba(7,7,11,0.93) 100%),
+      linear-gradient(180deg, rgba(7,7,11,0.3) 0%, rgba(7,7,11,0.35) 50%, var(--ink-base) 100%);
     z-index: 2;
+  }
+  /* 미세한 비네팅 — 가장자리만 살짝 어둡게 */
+  .hero-backdrop::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 100% 80% at 50% 50%, transparent 45%, rgba(7,7,11,0.5) 100%);
+    z-index: 2;
+    pointer-events: none;
   }
   .hero-backdrop-row {
     display: flex;
@@ -193,10 +226,11 @@
     position: absolute;
     left: 50%;
     top: 36%;
+    width: 160%;                                /* 안정적인 marquee 동작 */
     transform: translate(-50%, -50%) rotate(-6deg);
-    width: 160%;
     animation: floatRow 70s linear infinite;
     z-index: 1;
+    will-change: transform;
   }
   .hero-backdrop-row.r2 {
     top: 76%;
@@ -211,13 +245,16 @@
     height: 240px;
     width: auto;
     border-radius: 14px;
-    opacity: 0.45;
-    filter: saturate(0.9) brightness(0.65);
-    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.7);
+    opacity: 0.6;                               /* 중간값 (0.45 ↔ 0.75 사이) */
+    filter: saturate(1.0) brightness(0.8) contrast(1.02);  /* 중간값 brightness 0.8 */
+    box-shadow: 0 24px 60px -16px rgba(0,0,0,0.65);
     flex-shrink: 0;
   }
   @media (max-width: 720px) {
-    .hero-backdrop-row img { height: 180px; }
+    .hero-backdrop-row img {
+      height: 190px;
+      opacity: 0.55;
+    }
     .hero-backdrop-row.r2 { top: 80%; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -241,6 +278,8 @@
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     font-size: 0.78rem; color: var(--text-soft); letter-spacing: 0.02em;
     margin-bottom: 28px;
+    max-width: 100%;
+    flex-wrap: wrap;
   }
   .hero-meta .badge {
     background: rgba(200, 153, 104, 0.15); color: var(--bronze-soft);
@@ -252,7 +291,11 @@
     font-size: clamp(2.2rem, 7vw, 4.6rem);
     font-weight: 800; line-height: 1.05; letter-spacing: -0.035em;
     margin-bottom: 24px; color: var(--text);
-    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+    /* drop-shadow는 텍스트 실제 모양(그라데이션 포함)을 따라 그림자가 그려져
+       text-shadow보다 선명함. 가까운 sharp shadow + 먼 atmospheric glow */
+    filter:
+      drop-shadow(0 1px 2px rgba(7,7,11,0.95))
+      drop-shadow(0 4px 20px rgba(0,0,0,0.6));
   }
   .hero-title .accent {
     background: linear-gradient(135deg, var(--bronze-soft) 0%, var(--bronze) 60%, var(--bronze-deep) 100%);
@@ -271,7 +314,9 @@
     color: var(--text-soft);
     max-width: 580px; margin-bottom: 36px;
     line-height: 1.75;
-    text-shadow: 0 2px 14px rgba(0,0,0,0.5);
+    text-shadow:
+      0 2px 6px rgba(7,7,11,0.9),
+      0 2px 14px rgba(0,0,0,0.6);
   }
 
   .hero-app {
@@ -309,6 +354,8 @@
     display: inline-flex; align-items: center; gap: 6px;
     margin-top: 4px;
     font-size: 0.82rem; color: var(--bronze-soft); font-weight: 600;
+    flex-wrap: wrap;
+    row-gap: 2px;
   }
   .hero-app-rating .star { color: var(--bronze); }
   .hero-app-rating .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-mute); }
@@ -426,6 +473,15 @@
   @media (min-width: 720px) {
     .card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
     .card-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* Grid 아이템 자동 축소 허용 (큰 이미지/테이블이 셀을 viewport 밖으로 밀어내지 않도록) */
+  .card-grid > *,
+  .split > *,
+  .tier-row > *,
+  .featured-jinryeong > * {
+    min-width: 0;
+    min-height: 0;
   }
 
   /* ========== SHOWCASE — fullbleed screenshot strip ========== */
@@ -683,6 +739,47 @@
   .note-body li { padding: 3px 0 3px 16px; position: relative; font-size: 0.9rem; }
   .note-body li::before { content: ''; position: absolute; left: 0; top: 12px; width: 6px; height: 1px; background: var(--text-mute); }
 
+  /* ========== TRAP CARD (자동 사냥 미세 조정 함정/해법) ========== */
+  .trap-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 14px;
+    padding: 14px 16px;
+    background: rgba(14, 14, 21, 0.5);
+    border-radius: 10px;
+    border: 1px solid var(--ink-line);
+  }
+  .trap-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+    align-self: center;
+    white-space: nowrap;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(7, 7, 11, 0.45);
+    border: 1px solid var(--ink-line-strong);
+  }
+  .trap-label.warn { color: var(--vermilion-soft); border-color: rgba(200, 120, 112, 0.35); }
+  .trap-label.fix { color: var(--jade-soft); border-color: rgba(126, 182, 168, 0.35); }
+  .trap-title {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+  .trap-body {
+    font-size: 0.88rem;
+    color: var(--text-soft);
+    line-height: 1.65;
+  }
+  .trap-body strong { color: var(--text); }
+  @media (max-width: 480px) {
+    .trap-card { grid-template-columns: 1fr; gap: 8px; padding: 14px; }
+    .trap-label { justify-self: start; }
+  }
+
   /* ========== FEATURED JINRYEONG (서해용왕 등 핵심 진령 강조) ========== */
   .featured-jinryeong {
     display: grid;
@@ -789,12 +886,32 @@
   td strong { color: var(--text); font-weight: 600; }
 
   .pill {
-    display: inline-block; padding: 2px 9px; border-radius: 99px;
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: center;
+    line-height: 1.3;
+    min-width: 42px;
   }
   .pill-rare { background: rgba(200, 120, 112, 0.18); color: var(--vermilion-soft); border: 1px solid rgba(200, 120, 112, 0.3); }
   .pill-ssr { background: rgba(200, 153, 104, 0.15); color: var(--bronze-soft); border: 1px solid rgba(200, 153, 104, 0.3); }
   .pill-sr { background: rgba(139, 139, 197, 0.15); color: var(--indigo); border: 1px solid rgba(139, 139, 197, 0.3); }
+
+  /* 좁은 모바일 — 너비를 강제로 제한하여 콘텐츠가 줄바꿈되며 둥근 알약 형태 유지 */
+  @media (max-width: 479px) {
+    .pill {
+      max-width: 56px;
+      padding: 4px 8px;
+      font-size: 0.68rem;
+    }
+  }
+  /* 충분히 넓으면 단일 라인 유지 */
+  @media (min-width: 480px) {
+    .pill { white-space: nowrap; }
+  }
 
   /* ========== COMBO PRESETS ========== */
   .preset-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
@@ -876,7 +993,7 @@
   /* ========== TIPS GRID ========== */
   .tips-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 16px;
     margin-top: 16px;
   }
@@ -951,7 +1068,7 @@
   .source-list {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 6px;
   }
   .source-list li { padding: 4px 0; }
@@ -1141,7 +1258,7 @@
       </a>
       <a class="toc-item reveal" data-delay="4" href="#advanced">
         <div class="toc-num">09</div>
-        <div><div class="toc-text">고급 Tip 참고</div><div class="toc-desc">메커니즘 디테일 · 스킬 · 가문</div></div>
+        <div><div class="toc-text">고급 Tip 참고</div><div class="toc-desc">메커니즘 디테일 · 스킬 · 문파</div></div>
       </a>
     </div>
   </div>
@@ -1659,6 +1776,27 @@
       </div>
     </div>
 
+    <div class="note tip reveal" style="margin-top:14px">
+      <div class="note-icon">↑</div>
+      <div>
+        <div class="note-title">스킬 티어 상승 — 스킬 교환(계승) 시스템</div>
+        <div class="note-body">
+          스킬 카드는 <strong style="color:var(--indigo)">보라색</strong> →
+          <strong style="color:var(--bronze-soft)">금색</strong> →
+          <strong style="color:var(--vermilion-soft)">빨강</strong> 순으로 티어가 올라가며 효과가 강해집니다
+          (빨강이 최상위 등급).
+          최상위 티어 스킬을 얻는 정석 루트:
+          <ul>
+            <li><strong style="color:var(--text)">① 스킬 메뉴 → 스킬 교환</strong> 진입</li>
+            <li><strong style="color:var(--text)">② 잔본 → 스킬 영옥 전환</strong> — 같은 티어에서 별 Lv 최고치까지 키운 스킬의 잔본을 <strong style="color:var(--text)">스킬 영옥</strong>으로 환전</li>
+            <li><strong style="color:var(--text)">③ 매일 자정 갱신 확인</strong> — 스킬 교환 매장은 매일 새 라인업으로 갱신되므로, 원하는 상위 티어 스킬이 등장하는지 매일 점검</li>
+            <li><strong style="color:var(--text)">④ 계승 교환</strong> — 영옥으로 상위 티어 스킬과 교환(계승) → 티어 상승 완료</li>
+            <li><strong style="color:var(--text)">⑤ 영옥 비축 원칙</strong> — 매물이 마음에 들지 않으면 매일 갱신만 확인하고 영옥은 비축. 만족할 스킬이 등장한 날에만 사용</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     <h3 style="font-size:1.05rem;color:var(--bronze-soft);letter-spacing:0.04em;margin:48px 0 14px;font-weight:600">제련 (장비) 시스템</h3>
 
     <p style="color:var(--text-soft);line-height:1.75">
@@ -1738,7 +1876,7 @@
         <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--indigo);letter-spacing:0.08em;margin-bottom:8px">COOP</div>
         <div style="font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:8px">비경</div>
         <p style="font-size:0.88rem;color:var(--text-soft);line-height:1.65;margin:0">조건 달성 시 단계적 개방.
-        파티 기반 협동 — 가문 활용 ↑.</p>
+        파티 기반 협동 — 문파 활용 ↑.</p>
       </div>
     </div>
 
@@ -1785,7 +1923,7 @@
           <li><strong>우편함 · 이벤트 보상 누락 금지</strong> — SSR 진령이 종종 지급</li>
           <li><strong>광고 보상 적극 활용</strong> — 무료 재화 / 뽑기권</li>
           <li><strong>이벤트 상점 매일 확인</strong> — 무료 재화, 광고 갱신 활용</li>
-          <li><strong>가문 즉시 가입</strong> — 출석 · 기부로 무료 자원 추가</li>
+          <li><strong>문파 즉시 가입</strong> — 출석 · 기부로 무료 자원 추가</li>
           <li><strong>쿠폰 코드 모두 입력</strong> — 아래 섹션 참고</li>
         </ol>
       </div>
@@ -1922,8 +2060,8 @@
       </div>
       <div class="glass tip-card reveal" data-interactive data-delay="1">
         <div class="tip-num">TIP 08</div>
-        <div class="tip-title">가문 즉시 가입</div>
-        <div class="tip-body">개방 즉시 가문 가입. 출석·기부로 무료 자원 추가 획득, 도깨비 보스 협동 공략 시 효율 극대화.</div>
+        <div class="tip-title">문파 즉시 가입</div>
+        <div class="tip-body">개방 즉시 문파 가입. 출석·기부로 무료 자원 추가 획득, 도깨비 보스 협동 공략 시 효율 극대화.</div>
       </div>
     </div>
 
@@ -1935,7 +2073,7 @@
       <ol class="roadmap">
         <li><strong>검객 선택 → 튜토리얼 완주</strong> · 쿠폰 코드 모두 입력 · 999뽑기는 모아두기</li>
         <li><strong>메인 퀘스트 집중 진행</strong> · 모든 시스템 해금 · 일일 미션 완벽 수행</li>
-        <li><strong>가문 가입</strong> · 일일 콘텐츠 루틴 정착 · 진령 강화 자원 수집</li>
+        <li><strong>문파 가입</strong> · 일일 콘텐츠 루틴 정착 · 진령 강화 자원 수집</li>
         <li><strong>확률업 이벤트 모니터링</strong> · 999뽑기 일괄 소진 · 진령 강화 시작 (서해용왕 우선)</li>
         <li><strong>제련 레벨 부스트</strong> · 무기·스킬 집중 강화 · 장비 분해 자원 환원</li>
         <li><strong>누적 소비 이벤트 라인 점검</strong> · 첫 결제 패키지 또는 월정액 결제 고려</li>
@@ -2089,16 +2227,16 @@
       </div>
     </div>
 
-    <h3 style="font-size:1.05rem;color:var(--bronze-soft);letter-spacing:0.04em;margin:48px 0 14px;font-weight:600">가문(길드) 활용 — 무료 자원 최대 수익원</h3>
+    <h3 style="font-size:1.05rem;color:var(--bronze-soft);letter-spacing:0.04em;margin:48px 0 14px;font-weight:600">문파(길드) 활용 — 무료 자원 최대 수익원</h3>
 
     <div class="split split-2">
       <div class="reveal">
         <div class="glass" data-interactive>
-          <div class="section-eyebrow" style="margin-bottom:14px">가문 가입 이점</div>
+          <div class="section-eyebrow" style="margin-bottom:14px">문파 가입 이점</div>
           <ul style="list-style:none;display:grid;gap:10px">
-            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">01</span><span><strong style="color:var(--text)">가문 미션 보상</strong> — 개인 미션보다 보상 효율이 높음, 매일 빠짐없이 수행</span></li>
-            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">02</span><span><strong style="color:var(--text)">가문 상점</strong> — 가문 코인으로만 살 수 있는 고급 재료 (제련석, 진령경험단 등)</span></li>
-            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">03</span><span><strong style="color:var(--text)">가문 던전(보스 레이드)</strong> — 강력한 장비 획득의 핵심 경로. 솔로 불가, 가문원과 공동 도전</span></li>
+            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">01</span><span><strong style="color:var(--text)">문파 미션 보상</strong> — 개인 미션보다 보상 효율이 높음, 매일 빠짐없이 수행</span></li>
+            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">02</span><span><strong style="color:var(--text)">문파 상점</strong> — 문파 코인으로만 살 수 있는 고급 재료 (제련석, 진령경험단 등)</span></li>
+            <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">03</span><span><strong style="color:var(--text)">문파 던전(보스 레이드)</strong> — 강력한 장비 획득의 핵심 경로. 솔로 불가, 문파원과 공동 도전</span></li>
             <li style="display:flex;gap:12px;font-size:0.92rem;color:var(--text-soft);line-height:1.65"><span style="color:var(--jade);font-family:'JetBrains Mono',monospace;font-size:0.78rem;min-width:24px">04</span><span><strong style="color:var(--text)">출석·기부 보너스</strong> — 단순 가입만으로도 일일 무료 자원 +α</span></li>
           </ul>
         </div>
@@ -2108,12 +2246,12 @@
         <div class="note tip">
           <div class="note-icon">⚐</div>
           <div>
-            <div class="note-title">활성 가문을 고르는 법</div>
+            <div class="note-title">활성 문파을 고르는 법</div>
             <div class="note-body">
               <ul>
-                <li>가문원 수 — 너무 적으면 보스 레이드 어려움 (15명 이상 권장)</li>
-                <li>최근 활동 — 가문장이 7일 이내 접속한 곳</li>
-                <li>가문 레벨 — 높을수록 가문 상점·던전 콘텐츠 해금이 많음</li>
+                <li>문파원 수 — 너무 적으면 보스 레이드 어려움 (15명 이상 권장)</li>
+                <li>최근 활동 — 문파장이 7일 이내 접속한 곳</li>
+                <li>문파 레벨 — 높을수록 문파 상점·던전 콘텐츠 해금이 많음</li>
                 <li>가입 조건 — 전투력 미달이면 한 단계 낮춰서 시작 후 이적</li>
               </ul>
             </div>
@@ -2131,38 +2269,38 @@
       </p>
 
       <div style="display:grid;gap:14px">
-        <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px;background:rgba(14,14,21,0.5);border-radius:10px;border:1px solid var(--ink-line)">
-          <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--vermilion-soft);letter-spacing:0.05em;align-self:center">함정 1</div>
+        <div class="trap-card">
+          <div class="trap-label warn">함정 1</div>
           <div>
-            <div style="font-weight:600;color:var(--text);font-size:0.95rem;margin-bottom:4px">"강한 장비 = 빠른 클리어"라는 오해</div>
-            <div style="font-size:0.88rem;color:var(--text-soft);line-height:1.65">스테이지가 너무 쉬우면 몬스터 리스폰 대기로 오히려 느려진다.
-            <strong style="color:var(--text)">한 번에 정확히 처치할 수 있는 최저 난이도</strong>가 사실상 최고 수익률.</div>
+            <div class="trap-title">"강한 장비 = 빠른 클리어"라는 오해</div>
+            <div class="trap-body">스테이지가 너무 쉬우면 몬스터 리스폰 대기로 오히려 느려진다.
+            <strong>한 번에 정확히 처치할 수 있는 최저 난이도</strong>가 사실상 최고 수익률.</div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px;background:rgba(14,14,21,0.5);border-radius:10px;border:1px solid var(--ink-line)">
-          <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--vermilion-soft);letter-spacing:0.05em;align-self:center">함정 2</div>
+        <div class="trap-card">
+          <div class="trap-label warn">함정 2</div>
           <div>
-            <div style="font-weight:600;color:var(--text);font-size:0.95rem;margin-bottom:4px">"무조건 최고 난이도 도전"</div>
-            <div style="font-size:0.88rem;color:var(--text-soft);line-height:1.65">몇 번 죽으면서 클리어하면 시간당 보상이 급락한다.
-            <strong style="color:var(--text)">사망 0회 + 100% 자동 클리어</strong>가 가능한 최고 난이도가 정답.</div>
+            <div class="trap-title">"무조건 최고 난이도 도전"</div>
+            <div class="trap-body">몇 번 죽으면서 클리어하면 시간당 보상이 급락한다.
+            <strong>사망 0회 + 100% 자동 클리어</strong>가 가능한 최고 난이도가 정답.</div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px;background:rgba(14,14,21,0.5);border-radius:10px;border:1px solid var(--ink-line)">
-          <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--vermilion-soft);letter-spacing:0.05em;align-self:center">함정 3</div>
+        <div class="trap-card">
+          <div class="trap-label warn">함정 3</div>
           <div>
-            <div style="font-weight:600;color:var(--text);font-size:0.95rem;margin-bottom:4px">"스킬은 자동 발동이니 신경 안 써도 됨"</div>
-            <div style="font-size:0.88rem;color:var(--text-soft);line-height:1.65">쿨타임 긴 스킬 여러 개를 한 슬롯에 몰아넣으면 화력 사이클에 공백이 생긴다.
-            <strong style="color:var(--text)">쿨 짧은 스킬 + 긴 스킬 교차 배치</strong>로 데미지가 끊기지 않게 구성.</div>
+            <div class="trap-title">"스킬은 자동 발동이니 신경 안 써도 됨"</div>
+            <div class="trap-body">쿨타임 긴 스킬 여러 개를 한 슬롯에 몰아넣으면 화력 사이클에 공백이 생긴다.
+            <strong>쿨 짧은 스킬 + 긴 스킬 교차 배치</strong>로 데미지가 끊기지 않게 구성.</div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:120px 1fr;gap:14px;padding:14px;background:rgba(14,14,21,0.5);border-radius:10px;border:1px solid var(--ink-line)">
-          <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--jade-soft);letter-spacing:0.05em;align-self:center">해법</div>
+        <div class="trap-card">
+          <div class="trap-label fix">해법</div>
           <div>
-            <div style="font-weight:600;color:var(--text);font-size:0.95rem;margin-bottom:4px">10분 테스트 → 보상량 비교</div>
-            <div style="font-size:0.88rem;color:var(--text-soft);line-height:1.65">의심되는 스테이지 2~3개를 각각 10분씩 자동 돌려보고 골드·아이템 누적량을 직접 비교.
+            <div class="trap-title">10분 테스트 → 보상량 비교</div>
+            <div class="trap-body">의심되는 스테이지 2~3개를 각각 10분씩 자동 돌려보고 골드·아이템 누적량을 직접 비교.
             애매한 감보다 데이터가 정확하다.</div>
           </div>
         </div>
@@ -2216,7 +2354,7 @@
     <div class="flow reveal" style="margin-top:18px">
       <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">진령 던전 — 캐릭터 Lv ~15</div></div>
       <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">무한 던전 — 메인 챕터 클리어</div></div>
-      <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">가문 — Lv ~30</div></div>
+      <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">문파 — Lv ~30</div></div>
       <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">결투장 — 메인 챕터 + 전투력</div></div>
       <div class="flow-step"><div class="flow-num">UNLOCK</div><div class="flow-label">비경 — 단계별 조건</div></div>
     </div>
